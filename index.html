@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <title>AI Lifestyle Relocation Predictor</title>
+  
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: { 800: '#1e293b', 900: '#0f172a' },
+            electric: { blue: '#3b82f6', light: '#60a5fa' },
+            emerald: { green: '#10b981', dark: '#047857' }
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          keyframes: {
+            fadeIn: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            slideUp: { '0%': { opacity: 0, transform: 'translateY(20px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            slideRight: { '0%': { opacity: 0, transform: 'translateX(-10px)' }, '100%': { opacity: 1, transform: 'translateX(0)' } },
+            zoomIn: { '0%': { opacity: 0, transform: 'scale(0.95)' }, '100%': { opacity: 1, transform: 'scale(1)' } }
+          },
+          animation: {
+            fadeIn: 'fadeIn 0.3s ease-out',
+            slideUp: 'slideUp 0.4s ease-out',
+            slideRight: 'slideRight 0.3s ease-out',
+            zoomIn: 'zoomIn 0.4s ease-out'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/prop-types@15.6.0/prop-types.js"></script>
+  <script src="https://unpkg.com/react-is@18/umd/react-is.development.js"></script>
+  <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+  <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0f172a; margin: 0; padding: 0; overflow-x: hidden; }
+    .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.05); }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    /* Fix Recharts tooltip bug in strict mode */
+    .recharts-tooltip-wrapper { outline: none; }
+  </style>
+</head>
+<body class="text-slate-200 min-h-screen selection:bg-electric-blue/30 flex flex-col">
+  <div id="root" class="flex-grow flex flex-col h-screen"></div>
+
+  <script>
+    window.onerror = function(message, source, lineno, colno, error) {
+      var errDiv = document.createElement('div');
+      errDiv.style.cssText = 'color:red; background:white; padding:20px; position:absolute; top:0; left:0; z-index:9999; white-space:pre-wrap;';
+      errDiv.innerText = message + '\n' + (error && error.stack ? error.stack : '');
+      document.body.appendChild(errDiv);
+    };
+  </script>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React || {};
+    const framerMotion = window.Motion || window.FramerMotion || {};
+    const { motion, AnimatePresence } = framerMotion;
+    const recharts = window.Recharts || {};
+    const { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis } = recharts;
+
+    if (!window.React || !window.ReactDOM || !framerMotion.motion || !recharts.BarChart) {
+      document.getElementById('root').innerHTML = `<div style="color:red; padding:20px;">Failed to load dependencies. React: ${!!window.React}, ReactDOM: ${!!window.ReactDOM}, Motion: ${!!framerMotion.motion}, Recharts: ${!!recharts.BarChart}</div>`;
+    }
+
+    const RAW_DATA = [
+      { id: 1, raw_title: "POS*UBER_EATS_TPE_992", amount: 450, currency: "TWD", date: "2026-05-10" },
+      { id: 2, raw_title: "7-ELEVEN-TPE-STORE#44", amount: 120, currency: "TWD", date: "2026-05-11" },
+      { id: 3, raw_title: "MRT-EASYCARD-RELOAD", amount: 500, currency: "TWD", date: "2026-05-12" },
+      { id: 4, raw_title: "TAIPEI-WATER-DEPT-AUTO", amount: 350, currency: "TWD", date: "2026-05-15" },
+      { id: 5, raw_title: "POS*STARBUCKS_XINYI", amount: 165, currency: "TWD", date: "2026-05-15" },
+      { id: 6, raw_title: "PX-MART-GROCERY-09", amount: 1200, currency: "TWD", date: "2026-05-18" },
+      { id: 7, raw_title: "UBER_TRIP_TPE", amount: 250, currency: "TWD", date: "2026-05-20" },
+      { id: 8, raw_title: "RENT-PAYMENT-TPE-JUN", amount: 20000, currency: "TWD", date: "2026-06-01" },
+      { id: 9, raw_title: "POS*DIN_TAI_FUNG_101", amount: 1850, currency: "TWD", date: "2026-06-02" },
+      { id: 10, raw_title: "CARREFOUR-DAAN-STORE", amount: 2450, currency: "TWD", date: "2026-06-03" },
+      { id: 11, raw_title: "THSR-TICKET-ONLINE", amount: 1490, currency: "TWD", date: "2026-06-05" },
+      { id: 12, raw_title: "LOUISA-COFFEE-ROASTERS", amount: 95, currency: "TWD", date: "2026-06-06" },
+      { id: 13, raw_title: "FAMILY-MART-TPE-55", amount: 85, currency: "TWD", date: "2026-06-06" },
+      { id: 14, raw_title: "CHUNGHWA-TELECOM-BILL", amount: 699, currency: "TWD", date: "2026-06-07" },
+      { id: 15, raw_title: "FOODPANDA-TPE-DELIVERY", amount: 320, currency: "TWD", date: "2026-06-08" },
+      { id: 16, raw_title: "UBER_TRIP_AIRPORT", amount: 1200, currency: "TWD", date: "2026-06-10" },
+      { id: 17, raw_title: "POS*RAW_TAIPEI_MICHELIN", amount: 6500, currency: "TWD", date: "2026-06-11" },
+      { id: 18, raw_title: "POS*MIPON_OMAKASE", amount: 4200, currency: "TWD", date: "2026-06-12" },
+      { id: 19, raw_title: "THSR-MONTHLY-PASS", amount: 4500, currency: "TWD", date: "2026-06-13" },
+      { id: 20, raw_title: "BREEZE_SUPER_XINYI", amount: 3500, currency: "TWD", date: "2026-06-14" },
+      { id: 21, raw_title: "COSTCO_NEIHU_STORE", amount: 4800, currency: "TWD", date: "2026-06-15" },
+      { id: 22, raw_title: "IRENT_CAR_RENTAL_WKND", amount: 1800, currency: "TWD", date: "2026-06-16" },
+      { id: 23, raw_title: "POS*YAKINIKU_SMILE", amount: 2800, currency: "TWD", date: "2026-06-17" },
+      { id: 24, raw_title: "TAIPOWER_ELEC_BILL", amount: 1250, currency: "TWD", date: "2026-06-18" },
+      { id: 25, raw_title: "TAIPEI_GAS_BILL", amount: 450, currency: "TWD", date: "2026-06-19" },
+      { id: 26, raw_title: "POS*SUSHIRO_TPE", amount: 1500, currency: "TWD", date: "2026-06-20" },
+      { id: 27, raw_title: "DON_DON_DONKI_XIMEN", amount: 2100, currency: "TWD", date: "2026-06-21" },
+      { id: 28, raw_title: "UBER_TRIP_TPE_LATE", amount: 850, currency: "TWD", date: "2026-06-22" },
+      { id: 29, raw_title: "TAIWAN_TAXI_APP", amount: 550, currency: "TWD", date: "2026-06-23" },
+      { id: 30, raw_title: "GOSHARE_RENTAL_TPE", amount: 300, currency: "TWD", date: "2026-06-24" },
+      { id: 31, raw_title: "FOODPANDA-TPE-DELIVERY", amount: 1200, currency: "TWD", date: "2026-06-25" },
+      { id: 32, raw_title: "NITORI_HOME_TPE", amount: 1500, currency: "TWD", date: "2026-06-26" },
+    ];
+
+    const CATEGORY_MAP = {
+      "POS*UBER_EATS_TPE_992": "Dining Out",
+      "7-ELEVEN-TPE-STORE#44": "Groceries/Coffee",
+      "MRT-EASYCARD-RELOAD": "Transport",
+      "TAIPEI-WATER-DEPT-AUTO": "Rent", 
+      "POS*STARBUCKS_XINYI": "Groceries/Coffee",
+      "PX-MART-GROCERY-09": "Groceries/Coffee",
+      "UBER_TRIP_TPE": "Transport",
+      "RENT-PAYMENT-TPE-JUN": "Rent",
+      "POS*DIN_TAI_FUNG_101": "Dining Out",
+      "CARREFOUR-DAAN-STORE": "Groceries/Coffee",
+      "THSR-TICKET-ONLINE": "Transport",
+      "LOUISA-COFFEE-ROASTERS": "Groceries/Coffee",
+      "FAMILY-MART-TPE-55": "Groceries/Coffee",
+      "CHUNGHWA-TELECOM-BILL": "Rent",
+      "FOODPANDA-TPE-DELIVERY": "Dining Out",
+      "UBER_TRIP_AIRPORT": "Transport",
+      "POS*RAW_TAIPEI_MICHELIN": "Dining Out",
+      "POS*MIPON_OMAKASE": "Dining Out",
+      "THSR-MONTHLY-PASS": "Transport",
+      "BREEZE_SUPER_XINYI": "Groceries/Coffee",
+      "COSTCO_NEIHU_STORE": "Groceries/Coffee",
+      "IRENT_CAR_RENTAL_WKND": "Transport",
+      "POS*YAKINIKU_SMILE": "Dining Out",
+      "TAIPOWER_ELEC_BILL": "Rent",
+      "TAIPEI_GAS_BILL": "Rent",
+      "POS*SUSHIRO_TPE": "Dining Out",
+      "DON_DON_DONKI_XIMEN": "Groceries/Coffee",
+      "UBER_TRIP_TPE_LATE": "Transport",
+      "TAIWAN_TAXI_APP": "Transport",
+      "GOSHARE_RENTAL_TPE": "Transport",
+      "NITORI_HOME_TPE": "Groceries/Coffee",
+    };
+
+    const DESTINATION_DATA = {
+      'Taipei, Taiwan': {
+        taxRate: 0.12,
+        qolMetrics: [ { subject: 'Safety', A: 9 }, { subject: 'Healthcare', A: 9 }, { subject: 'Pollution', A: 6 }, { subject: 'Purchasing Power', A: 7 }, { subject: 'Traffic', A: 5 } ],
+        peerAverages: { "Dining Out": 12000, "Groceries/Coffee": 8000, "Transport": 3000, "Rent": 25000 }
+      },
+      'Ho Chi Minh City, Vietnam': {
+        multipliers: { "Dining Out": 0.45, "Groceries/Coffee": 0.90, "Transport": 0.35, "Rent": 0.60 },
+        localCurrency: 'VND', taxRate: 0.20,
+        qolMetrics: [ { subject: 'Safety', B: 6 }, { subject: 'Healthcare', B: 5 }, { subject: 'Pollution', B: 3 }, { subject: 'Purchasing Power', B: 4 }, { subject: 'Traffic', B: 2 } ],
+        peerAverages: { "Dining Out": 6000, "Groceries/Coffee": 7500, "Transport": 1500, "Rent": 15000 }
+      },
+      'Poznan, Poland': {
+        multipliers: { "Dining Out": 0.85, "Groceries/Coffee": 1.10, "Transport": 0.70, "Rent": 0.75 },
+        localCurrency: 'PLN', taxRate: 0.17,
+        qolMetrics: [ { subject: 'Safety', B: 8 }, { subject: 'Healthcare', B: 7 }, { subject: 'Pollution', B: 5 }, { subject: 'Purchasing Power', B: 6 }, { subject: 'Traffic', B: 6 } ],
+        peerAverages: { "Dining Out": 10000, "Groceries/Coffee": 9000, "Transport": 2000, "Rent": 18000 }
+      },
+      'Warsaw, Poland': {
+        multipliers: { "Dining Out": 0.95, "Groceries/Coffee": 1.15, "Transport": 0.75, "Rent": 0.90 },
+        localCurrency: 'PLN', taxRate: 0.17,
+        qolMetrics: [ { subject: 'Safety', B: 7 }, { subject: 'Healthcare', B: 7 }, { subject: 'Pollution', B: 4 }, { subject: 'Purchasing Power', B: 7 }, { subject: 'Traffic', B: 5 } ],
+        peerAverages: { "Dining Out": 11500, "Groceries/Coffee": 9500, "Transport": 2500, "Rent": 23000 }
+      },
+      'New Delhi, India': {
+        multipliers: { "Dining Out": 0.30, "Groceries/Coffee": 0.40, "Transport": 0.25, "Rent": 0.35 },
+        localCurrency: 'INR', taxRate: 0.25,
+        qolMetrics: [ { subject: 'Safety', B: 4 }, { subject: 'Healthcare', B: 6 }, { subject: 'Pollution', B: 1 }, { subject: 'Purchasing Power', B: 5 }, { subject: 'Traffic', B: 2 } ],
+        peerAverages: { "Dining Out": 4000, "Groceries/Coffee": 3500, "Transport": 1000, "Rent": 10000 }
+      },
+      'Nairobi, Kenya': {
+        multipliers: { "Dining Out": 0.50, "Groceries/Coffee": 0.60, "Transport": 0.40, "Rent": 0.40 },
+        localCurrency: 'KES', taxRate: 0.30,
+        qolMetrics: [ { subject: 'Safety', B: 4 }, { subject: 'Healthcare', B: 5 }, { subject: 'Pollution', B: 5 }, { subject: 'Purchasing Power', B: 3 }, { subject: 'Traffic', B: 3 } ],
+        peerAverages: { "Dining Out": 6500, "Groceries/Coffee": 5000, "Transport": 1500, "Rent": 12000 }
+      },
+      'Tokyo, Japan': {
+        multipliers: { "Dining Out": 1.10, "Groceries/Coffee": 1.15, "Transport": 1.30, "Rent": 1.20 },
+        localCurrency: 'JPY', taxRate: 0.23,
+        qolMetrics: [ { subject: 'Safety', B: 10 }, { subject: 'Healthcare', B: 9 }, { subject: 'Pollution', B: 8 }, { subject: 'Purchasing Power', B: 7 }, { subject: 'Traffic', B: 7 } ],
+        peerAverages: { "Dining Out": 13000, "Groceries/Coffee": 9500, "Transport": 4000, "Rent": 32000 }
+      },
+      'New York, United States': {
+        multipliers: { "Dining Out": 2.50, "Groceries/Coffee": 1.80, "Transport": 2.00, "Rent": 3.50 },
+        localCurrency: 'USD', taxRate: 0.32,
+        qolMetrics: [ { subject: 'Safety', B: 5 }, { subject: 'Healthcare', B: 8 }, { subject: 'Pollution', B: 6 }, { subject: 'Purchasing Power', B: 9 }, { subject: 'Traffic', B: 3 } ],
+        peerAverages: { "Dining Out": 30000, "Groceries/Coffee": 15000, "Transport": 6000, "Rent": 95000 }
+      }
+    };
+
+    const PIE_COLORS = ['#3b82f6', '#10b981', '#6366f1', '#f59e0b'];
+
+    // --- Icons ---
+    const UploadIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>);
+    const SparklesIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>);
+    const ArrowRightIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>);
+    const MapPinIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>);
+    const CheckCircleIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>);
+    const SettingsIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>);
+    const TargetIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>);
+
+    const App = () => {
+      const [step, setStep] = useState(0);
+      const [isUploading, setIsUploading] = useState(false);
+      const [isCalculating, setIsCalculating] = useState(false);
+      const [destination, setDestination] = useState('Ho Chi Minh City, Vietnam');
+      const [currency, setCurrency] = useState('USD');
+      const [diningMultiplier, setDiningMultiplier] = useState(1);
+      const [transportMultiplier, setTransportMultiplier] = useState(1);
+      const [rentMultiplier, setRentMultiplier] = useState(1);
+      const [savingsGoal, setSavingsGoal] = useState(5000);
+      const [grossIncome, setGrossIncome] = useState(120000);
+      const [activeShock, setActiveShock] = useState('none');
+
+      const conversionRates = { USD: 1 / 32.5, TWD: 1, VND: 780, PLN: 0.123, INR: 2.6, KES: 4, JPY: 4.8 };
+      const formatMoney = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(val);
+
+      const { chartData, pieData, totalBase, totalTarget, totalSavings, savingsPercent, lineData, monthsTaipei, monthsHCMC, netTaipei, netTarget, dynamicAlert, radarData, peerData } = useMemo(() => {
+        let tBase = 0;
+        let tTarget = 0;
+        const catBase = { 'Dining Out': 0, 'Transport': 0, 'Groceries/Coffee': 0, 'Rent': 0 };
+
+        RAW_DATA.forEach(row => {
+          if (catBase[CATEGORY_MAP[row.raw_title]] !== undefined) {
+            catBase[CATEGORY_MAP[row.raw_title]] += row.amount;
+          }
+        });
+        
+        const baseMults = DESTINATION_DATA[destination].multipliers;
+        const activeMultipliers = {
+          'Dining Out': baseMults['Dining Out'] * diningMultiplier,
+          'Transport': baseMults['Transport'] * transportMultiplier,
+          'Rent': baseMults['Rent'] * rentMultiplier,
+          'Groceries/Coffee': baseMults['Groceries/Coffee']
+        };
+
+        const cData = [];
+        const pData = [];
+        const peerD = {};
+
+        Object.keys(catBase).forEach((cat, index) => {
+          const tpeVal = catBase[cat] * conversionRates[currency];
+          const destVal = (catBase[cat] * activeMultipliers[cat]) * conversionRates[currency];
+          
+          const peerVal = DESTINATION_DATA[destination].peerAverages[cat] * conversionRates[currency];
+          peerD[cat] = { actual: destVal, peer: peerVal, percent: Math.round((destVal / peerVal) * 100) };
+          
+          cData.push({ name: cat, Taipei: tpeVal, Target: destVal });
+          pData.push({ name: cat, value: destVal });
+          
+          tBase += tpeVal;
+          tTarget += destVal;
+        });
+
+        const tSavings = tBase - tTarget;
+        const sPercent = tBase > 0 ? ((tSavings / tBase) * 100).toFixed(1) : 0;
+        
+        const grossLocal = grossIncome * conversionRates[currency];
+        const netTaipeiLocal = grossLocal * (1 - DESTINATION_DATA['Taipei, Taiwan'].taxRate);
+        const netTargetLocal = grossLocal * (1 - DESTINATION_DATA[destination].taxRate);
+        
+        const lData = [];
+        let cumTaipei = 0;
+        let cumTarget = 0;
+        
+        const shockAmounts = {
+          'none': 0,
+          'medical': 50000 * conversionRates[currency],
+          'job': netTargetLocal * 3, 
+          'flight': 25000 * conversionRates[currency]
+        };
+        const shockValue = shockAmounts[activeShock] || 0;
+
+        for (let i = 1; i <= 12; i++) {
+          cumTaipei += (netTaipeiLocal - tBase);
+          cumTarget += (netTargetLocal - tTarget);
+          
+          if (i === 6) { 
+            cumTarget -= shockValue;
+          }
+          
+          lData.push({ month: `M${i}`, Taipei: cumTaipei > 0 ? cumTaipei : 0, Target: cumTarget > 0 ? cumTarget : 0 });
+        }
+        
+        const moTaipei = (netTaipeiLocal - tBase) > 0 ? Math.ceil(savingsGoal / (netTaipeiLocal - tBase)) : 'Never';
+        const moHCMC = (netTargetLocal - tTarget) > 0 ? Math.ceil(savingsGoal / (netTargetLocal - tTarget)) : 'Never';
+
+        let alertText = "Adjust lifestyle sliders to view real-time AI warnings and tips.";
+        if (rentMultiplier >= 1.5 && tTarget > netTargetLocal * 0.5) alertText = "CRITICAL: Premium rent choices will consume over 50% of your net income in this city!";
+        else if (transportMultiplier >= 1.5 && diningMultiplier >= 1.5) alertText = "WARNING: Premium transport and dining significantly reduce your savings buffer.";
+        else if (netTargetLocal - tTarget < 0) alertText = "DANGER: You are operating at a massive monthly deficit in this city. Adjust your lifestyle.";
+        else if (rentMultiplier <= 0.8) alertText = "TIP: Choosing suburban housing yields the highest ROI for your wealth projection.";
+
+        const rData = DESTINATION_DATA['Taipei, Taiwan'].qolMetrics.map((item, i) => {
+           return { subject: item.subject, Taipei: item.A, Target: DESTINATION_DATA[destination].qolMetrics[i].B, fullMark: 10 };
+        });
+
+        return { chartData: cData, pieData: pData, totalBase: tBase, totalTarget: tTarget, totalSavings: tSavings, savingsPercent: sPercent, lineData: lData, monthsTaipei: moTaipei, monthsHCMC: moHCMC, netTaipei: netTaipeiLocal, netTarget: netTargetLocal, dynamicAlert: alertText, radarData: rData, peerData: peerD };
+      }, [currency, diningMultiplier, transportMultiplier, rentMultiplier, savingsGoal, destination, grossIncome, activeShock]);
+
+
+      return (
+        <div className="flex flex-col min-h-screen font-sans bg-navy-900 text-slate-200">
+          <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-electric-blue to-emerald-green flex items-center justify-center shadow-lg"><SparklesIcon /></div>
+              <h1 className="text-xl font-semibold text-white tracking-tight">AI Lifestyle Relocation Predictor</h1>
+            </div>
+            {step === 4 && (
+              <div className="flex bg-slate-800 rounded-lg p-1 border border-slate-700 animate-fadeIn">
+                {Array.from(new Set(['USD', 'TWD', DESTINATION_DATA[destination].localCurrency])).map(c => (
+                  <button key={c} onClick={() => setCurrency(c)} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${currency === c ? 'bg-electric-blue text-white shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-700/50'}`}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+          </header>
+
+          <main className="flex-grow flex flex-col md:flex-row overflow-hidden">
+            {/* Left Side: Pipeline Workflow */}
+            <div className="w-full md:w-5/12 lg:w-1/3 bg-slate-900 border-r border-slate-800 p-6 flex flex-col gap-6 overflow-y-auto">
+              {/* Step 1: Ingestion */}
+              <motion.div className={`p-6 rounded-2xl border ${step >= 1 ? 'border-emerald-green/30 bg-emerald-green/5' : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'} transition-all`} animate={{ opacity: 1 }}>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 1 ? 'bg-emerald-green text-white' : 'bg-slate-700 text-slate-400'}`}>{step >= 1 ? <CheckCircleIcon /> : "1"}</div>
+                  <h2 className="text-lg font-medium text-white">Data Ingestion</h2>
+                </div>
+                {step === 0 ? (
+                  <button onClick={() => { setIsUploading(true); setTimeout(() => { setIsUploading(false); setStep(1); }, 1500); }} className="w-full py-3 px-4 bg-electric-blue hover:bg-electric-light text-white rounded-lg font-medium flex items-center justify-center gap-2 transition-all">
+                    {isUploading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <><span>Upload Bank Statement (CSV)</span> <UploadIcon /></>}
+                  </button>
+                ) : <p className="text-sm text-emerald-green flex items-center gap-2"><CheckCircleIcon /> <span>bank_statement_2026.csv uploaded</span></p>}
+              </motion.div>
+
+              {/* Step 2: Categorization */}
+              <motion.div className={`p-6 rounded-2xl border ${step >= 2 ? 'border-emerald-green/30 bg-emerald-green/5' : step === 1 ? 'border-slate-700 bg-slate-800/50' : 'border-slate-800 opacity-50'}`} animate={{ opacity: step >= 1 ? 1 : 0.4 }}>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-emerald-green text-white' : 'bg-slate-700 text-slate-400'}`}>{step >= 2 ? <CheckCircleIcon /> : "2"}</div>
+                  <h2 className="text-lg font-medium text-white">AI Categorization</h2>
+                </div>
+                {step === 1 && (
+                  <button onClick={() => { setIsCalculating(true); setTimeout(() => { setIsCalculating(false); setStep(2); setTimeout(() => setStep(3), 800); }, 2000); }} className="w-full py-3 px-4 bg-electric-blue hover:bg-electric-light text-white rounded-lg font-medium flex items-center justify-center gap-2 transition-all">
+                    {isCalculating ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <><span>Run AI Transaction Mapping</span> <SparklesIcon /></>}
+                  </button>
+                )}
+                {step >= 2 && <p className="text-sm text-emerald-green flex items-center gap-2"><CheckCircleIcon /> <span>Data categorized mapped successfully</span></p>}
+              </motion.div>
+
+              {/* Step 3: Destination */}
+              <motion.div className={`p-6 rounded-2xl border ${step >= 4 ? 'border-emerald-green/30 bg-emerald-green/5' : step >= 2 ? 'border-slate-700 bg-slate-800/50' : 'border-slate-800 opacity-50'}`} animate={{ opacity: step >= 2 ? 1 : 0.4 }}>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step >= 4 ? 'bg-emerald-green text-white' : 'bg-slate-700 text-slate-400'}`}>{step >= 4 ? <CheckCircleIcon /> : "3"}</div>
+                  <h2 className="text-lg font-medium text-white">Relocation Mapping</h2>
+                </div>
+                {step >= 2 && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1">Destination</label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400"><MapPinIcon /></div>
+                        <select value={destination} onChange={(e) => { setDestination(e.target.value); setCurrency('USD'); }} className="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg block w-full pl-10 p-3 outline-none focus:border-electric-blue transition-colors appearance-none cursor-pointer" disabled={step >= 4}>
+                          <option value="Ho Chi Minh City, Vietnam">Ho Chi Minh City, Vietnam</option>
+                          <option value="Poznan, Poland">Poznan, Poland</option>
+                          <option value="Warsaw, Poland">Warsaw, Poland</option>
+                          <option value="New Delhi, India">New Delhi, India</option>
+                          <option value="Nairobi, Kenya">Nairobi, Kenya</option>
+                          <option value="Tokyo, Japan">Tokyo, Japan</option>
+                          <option value="New York, United States">New York, United States</option>
+                        </select>
+                      </div>
+                      {step === 3 && (
+                        <button onClick={() => { setIsCalculating(true); setTimeout(() => { setIsCalculating(false); setStep(4); }, 1500); }} className="w-full py-3 px-4 bg-emerald-green hover:bg-emerald-dark text-white rounded-lg font-medium flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_20px_rgba(16,185,129,0.5)] mt-4">
+                          {isCalculating ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <><span>Generate Predictive Budget</span> <ArrowRightIcon /></>}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </div>
+
+            {/* Right Side: Dashboard & Visuals */}
+            <div className="w-full md:w-7/12 lg:w-2/3 bg-navy-900 relative p-8 overflow-y-auto">
+                {step < 3 && (
+                  <div key="empty" className="h-full flex flex-col items-center justify-center text-slate-500 animate-fadeIn">
+                    <div className="w-24 h-24 rounded-full bg-slate-800/50 flex items-center justify-center mb-6 border border-slate-700"><SparklesIcon /></div>
+                    <h3 className="text-xl font-medium text-slate-300 mb-2">Awaiting Data</h3>
+                    <p className="text-center max-w-sm text-sm">Complete the pipeline steps on the left to generate your predictive relocation dashboard.</p>
+                  </div>
+                )}
+                {step === 3 && (
+                  <div key="table" className="h-full flex flex-col animate-slideUp">
+                    <div className="mb-6">
+                      <h3 className="text-xl font-medium text-white flex items-center gap-2"><SparklesIcon /> AI Categorization Results</h3>
+                    </div>
+                    <div className="bg-slate-800/40 rounded-xl border border-slate-700 overflow-hidden flex-grow">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-800/80 text-slate-300 uppercase text-xs border-b border-slate-700">
+                          <tr><th className="px-6 py-4">Raw Transaction Title</th><th className="px-6 py-4">Amount (TWD)</th><th className="px-6 py-4 text-electric-blue">AI Category</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-700/50">
+                          {RAW_DATA.map((row, i) => (
+                            <tr key={row.id} className="hover:bg-slate-800/60 animate-slideRight" style={{ animationDelay: `${i * 0.1}s`, animationFillMode: 'both' }}>
+                              <td className="px-6 py-4 font-mono text-xs text-slate-300">{row.raw_title}</td>
+                              <td className="px-6 py-4 text-slate-300">${row.amount}</td>
+                              <td className="px-6 py-4"><span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-electric-blue/10 text-electric-blue">{CATEGORY_MAP[row.raw_title]}</span></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+                {step === 4 && (
+                  <div key="dash" className="h-full flex flex-col space-y-8 animate-zoomIn pb-10">
+                    <div className="flex flex-col md:flex-row justify-between md:items-end gap-4">
+                      <div>
+                        <h3 className="text-3xl font-semibold text-white mb-2 tracking-tight">Advanced Relocation Forecast</h3>
+                        <p className="text-sm text-slate-400">Taipei vs. {destination}</p>
+                      </div>
+                      <div className="w-full md:w-64">
+                         <label className="block text-xs font-medium text-slate-400 mb-1">Gross Monthly Salary (Base)</label>
+                         <input type="number" value={grossIncome} onChange={(e) => setGrossIncome(Number(e.target.value))} className="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg block w-full p-2 outline-none focus:border-electric-blue transition-colors" />
+                      </div>
+                    </div>
+                    
+                    {/* Tax & Net Income Module */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div className="glass-panel rounded-2xl p-6 border-l-4 border-l-slate-500 bg-slate-800/20">
+                        <p className="text-xs text-slate-400 uppercase tracking-widest font-semibold mb-2">Net Income (Taipei)</p>
+                        <p className="text-3xl font-bold text-white mb-1">{formatMoney(netTaipei)}</p>
+                        <p className="text-xs text-slate-500">Effective Tax Rate: {(DESTINATION_DATA['Taipei, Taiwan'].taxRate * 100).toFixed(1)}%</p>
+                      </div>
+                      <div className="glass-panel rounded-2xl p-6 border-l-4 border-l-emerald-green bg-emerald-green/5">
+                        <p className="text-xs text-slate-400 uppercase tracking-widest font-semibold mb-2">Net Income (Target)</p>
+                        <p className="text-3xl font-bold text-emerald-green mb-1">{formatMoney(netTarget)}</p>
+                        <p className="text-xs text-slate-500">Effective Tax Rate: {(DESTINATION_DATA[destination].taxRate * 100).toFixed(1)}%</p>
+                      </div>
+                      <div className="glass-panel rounded-2xl p-6 border-l-4 border-l-electric-blue bg-electric-blue/5">
+                        <p className="text-xs text-slate-400 uppercase tracking-widest font-semibold mb-2">Target Savings Buffer</p>
+                        <p className="text-3xl font-bold text-electric-blue mb-1">{formatMoney(netTarget - totalTarget)}</p>
+                        <p className="text-xs text-slate-500">{((netTarget - totalTarget) / netTarget * 100).toFixed(1)}% of Target Net Income</p>
+                      </div>
+                    </div>
+
+                    {/* Dynamic AI Alert */}
+                    <div className={`rounded-xl p-4 flex items-start gap-3 border ${dynamicAlert.includes('CRITICAL') || dynamicAlert.includes('DANGER') ? 'bg-red-900/20 border-red-500/50 text-red-400' : dynamicAlert.includes('WARNING') ? 'bg-amber-900/20 border-amber-500/50 text-amber-400' : 'bg-electric-blue/10 border-electric-blue/30 text-electric-blue'}`}>
+                      <div className="mt-0.5"><SparklesIcon /></div>
+                      <div>
+                        <h4 className="font-semibold text-sm uppercase tracking-widest mb-1">AI Agent Insight</h4>
+                        <p className="text-sm font-medium leading-relaxed">{dynamicAlert}</p>
+                      </div>
+                    </div>
+
+                    {/* Interactive Row: Lifestyle Adjuster */}
+                    <div className="glass-panel rounded-2xl p-6 flex flex-col border border-slate-700/50 bg-slate-800/30">
+                      <div className="flex items-center gap-2 mb-6 text-slate-300"><h4 className="text-sm font-semibold uppercase tracking-widest">Lifestyle Adjuster</h4></div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2">Dining Out Frequency <span className="float-right text-emerald-green">{diningMultiplier}x</span></label>
+                          <input type="range" min="0.5" max="2" step="0.1" value={diningMultiplier} onChange={(e) => setDiningMultiplier(Number(e.target.value))} className="w-full accent-emerald-green" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2">Transport Standard <span className="float-right text-emerald-green">{transportMultiplier === 1 ? 'Standard' : transportMultiplier > 1 ? 'Premium' : 'Budget'}</span></label>
+                          <input type="range" min="0.5" max="1.5" step="0.5" value={transportMultiplier} onChange={(e) => setTransportMultiplier(Number(e.target.value))} className="w-full accent-emerald-green" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2">Housing Location <span className="float-right text-emerald-green">{rentMultiplier === 1 ? 'City Center' : rentMultiplier > 1 ? 'Luxury' : 'Suburbs'}</span></label>
+                          <input type="range" min="0.6" max="1.4" step="0.4" value={rentMultiplier} onChange={(e) => setRentMultiplier(Number(e.target.value))} className="w-full accent-emerald-green" />
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Main Charts Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                      {/* Left Col: Spending Bar + Peer Benchmarking */}
+                      <div className="glass-panel rounded-2xl p-6 flex flex-col">
+                        <h4 className="text-sm font-semibold text-slate-300 mb-4 uppercase tracking-widest">Predicted Spending Comparison</h4>
+                        <div className="h-64 mb-8">
+                           {typeof BarChart !== 'undefined' ? (
+                             <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                                  <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => val >= 1000 ? (val/1000).toFixed(0)+'k' : val} />
+                                  <Tooltip cursor={{ fill: '#1e293b' }} contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }} itemStyle={{ color: '#fff' }} formatter={(value) => [formatMoney(value), undefined]} />
+                                  <Legend wrapperStyle={{ paddingTop: '10px' }} />
+                                  <Bar dataKey="Taipei" fill="#64748b" radius={[4, 4, 0, 0]} name="Taipei (Base)" />
+                                  <Bar dataKey="Target" fill="#10b981" radius={[4, 4, 0, 0]} name="Target City" />
+                                </BarChart>
+                             </ResponsiveContainer>
+                           ) : <div className="text-slate-500 flex justify-center items-center h-full">Charts loading...</div>}
+                        </div>
+                        {/* Peer Benchmarking */}
+                        <div className="space-y-4 pt-6 border-t border-slate-700/50">
+                           <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Expat Peer Benchmarking</h4>
+                           {Object.keys(peerData).map(cat => (
+                             <div key={cat} className="flex items-center justify-between text-xs">
+                               <span className="text-slate-300 w-1/4 truncate">{cat}</span>
+                               <div className="flex-grow mx-4 bg-slate-800 rounded-full h-2 overflow-hidden relative">
+                                 <div className="absolute top-0 bottom-0 bg-slate-600" style={{ left: '50%', width: '1px', zIndex: 10 }}></div>
+                                 <div className={`absolute top-0 bottom-0 left-0 ${peerData[cat].percent > 120 ? 'bg-amber-500' : peerData[cat].percent < 80 ? 'bg-emerald-green' : 'bg-electric-blue'} rounded-full transition-all duration-500`} style={{ width: `${Math.min(peerData[cat].percent, 200) / 2}%` }}></div>
+                               </div>
+                               <span className="text-slate-400 w-1/5 text-right">{peerData[cat].percent}% of avg</span>
+                             </div>
+                           ))}
+                        </div>
+                      </div>
+
+                      {/* Right Col: Quality of Life Radar Chart & Donut */}
+                      <div className="flex flex-col gap-8">
+                        <div className="glass-panel rounded-2xl p-6 flex flex-col flex-grow">
+                           <h4 className="text-sm font-semibold text-slate-300 mb-4 uppercase tracking-widest">Quality of Life Index</h4>
+                           <div className="flex-grow flex items-center justify-center min-h-[250px] -mt-4">
+                           {typeof RadarChart !== 'undefined' ? (
+                             <ResponsiveContainer width="100%" height="100%">
+                                <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                                  <PolarGrid stroke="#334155" />
+                                  <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                                  <PolarRadiusAxis angle={30} domain={[0, 10]} tick={false} axisLine={false} />
+                                  <Radar name="Taipei" dataKey="Taipei" stroke="#64748b" fill="#64748b" fillOpacity={0.3} />
+                                  <Radar name="Target City" dataKey="Target" stroke="#10b981" fill="#10b981" fillOpacity={0.5} />
+                                  <Legend wrapperStyle={{ paddingTop: '20px' }} />
+                                  <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }} />
+                                </RadarChart>
+                             </ResponsiveContainer>
+                           ) : <div className="text-slate-500">Charts loading...</div>}
+                           </div>
+                        </div>
+                        <div className="glass-panel rounded-2xl p-6 flex flex-col h-64">
+                           <h4 className="text-sm font-semibold text-slate-300 mb-2 uppercase tracking-widest">Target Category Breakdown</h4>
+                           <div className="flex-grow relative">
+                             {typeof PieChart !== 'undefined' ? (
+                                 <ResponsiveContainer width="100%" height="100%">
+                                   <PieChart>
+                                     <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={5} dataKey="value" stroke="none">
+                                       {pieData.map((entry, index) => (
+                                         <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                       ))}
+                                     </Pie>
+                                     <Tooltip formatter={(value) => formatMoney(value)} contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }} itemStyle={{ color: '#fff' }} />
+                                     <Legend />
+                                   </PieChart>
+                                 </ResponsiveContainer>
+                             ) : null}
+                           </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Shock Simulator & Wealth Projection */}
+                    <div className="glass-panel rounded-2xl p-6 flex flex-col lg:flex-row gap-8">
+                       <div className="lg:w-1/3 flex flex-col space-y-6">
+                         <div>
+                           <h4 className="text-sm font-semibold text-slate-300 mb-2 uppercase tracking-widest">Financial Shock Simulator</h4>
+                           <p className="text-xs text-slate-400 mb-4">Simulate a major financial event at Month 6 to stress-test your wealth trajectory.</p>
+                           <select value={activeShock} onChange={(e) => setActiveShock(e.target.value)} className="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg block w-full p-3 outline-none focus:border-red-500 transition-colors">
+                             <option value="none">No Shock (Smooth Sailing)</option>
+                             <option value="medical">Medical Emergency (US $50k equiv)</option>
+                             <option value="job">Job Loss (3 Months Target Income)</option>
+                             <option value="flight">Emergency Flight Home (US $25k equiv)</option>
+                           </select>
+                         </div>
+                         <div className="pt-6 border-t border-slate-700/50">
+                           <h4 className="text-sm font-semibold text-slate-300 mb-2 uppercase tracking-widest">Savings Goal Planner</h4>
+                           <p className="text-xs text-slate-400 mb-2">Months to reach goal based on trajectory.</p>
+                           <input type="number" value={savingsGoal} onChange={(e) => setSavingsGoal(Number(e.target.value))} className="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg block w-full p-3 mb-4 outline-none focus:border-emerald-green" />
+                           <div className="flex justify-between text-sm mb-2"><span className="text-slate-400">Taipei:</span><span className="font-bold text-slate-300">{monthsTaipei} mo</span></div>
+                           <div className="flex justify-between text-sm"><span className="text-slate-400">Target:</span><span className="font-bold text-emerald-green">{monthsHCMC} mo</span></div>
+                         </div>
+                       </div>
+                       
+                       <div className="lg:w-2/3 flex flex-col">
+                          <h4 className="text-sm font-semibold text-slate-300 mb-4 uppercase tracking-widest text-center">12-Month Net Wealth Projection</h4>
+                          <div className="flex-grow min-h-[300px]">
+                            {typeof LineChart !== 'undefined' ? (
+                              <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={lineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                                  <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => val >= 1000 ? (val/1000).toFixed(0)+'k' : val} />
+                                  <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }} itemStyle={{ color: '#fff' }} formatter={(value) => [formatMoney(value), undefined]} />
+                                  <Legend wrapperStyle={{ paddingTop: '10px' }} />
+                                  <Line type="monotone" dataKey="Taipei" stroke="#64748b" strokeWidth={3} dot={{ r: 4, fill: '#64748b' }} activeDot={{ r: 6 }} name="Cumulative Savings (Taipei)" />
+                                  <Line type="monotone" dataKey="Target" stroke={activeShock !== 'none' ? '#ef4444' : '#10b981'} strokeWidth={3} dot={{ r: 4, fill: activeShock !== 'none' ? '#ef4444' : '#10b981' }} activeDot={{ r: 6 }} name={`Cumulative Savings (Target${activeShock !== 'none' ? ' + Shock' : ''})`} />
+                                </LineChart>
+                              </ResponsiveContainer>
+                            ) : <div className="text-slate-500 flex justify-center items-center h-full">Charts loading...</div>}
+                          </div>
+                       </div>
+                    </div>
+                  </div>
+                )}
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
